@@ -16,23 +16,23 @@ class KafkaProducerClient:
         sasl_username = os.getenv("KAFKA_SASL_USERNAME")
         sasl_password = os.getenv("KAFKA_SASL_PASSWORD")
 
-        if not all([bootstrap_servers, sasl_username, sasl_password]):
-            logger.error("Missing Kafka credentials in environment variables.")
-            raise ValueError(
-                "Ensure KAFKA_BOOTSTRAP_SERVERS, KAFKA_SASL_USERNAME, "
-                "and KAFKA_SASL_PASSWORD are set in the .env file."
-            )
+        if not bootstrap_servers:
+            logger.error("Missing KAFKA_BOOTSTRAP_SERVERS in environment variables.")
+            raise ValueError("Ensure KAFKA_BOOTSTRAP_SERVERS is set in the .env file.")
 
         conf = {
             'bootstrap.servers': bootstrap_servers,
-            'security.protocol': 'SASL_SSL',
-            'sasl.mechanisms': 'SCRAM-SHA-256', # Redpanda typically supports SCRAM-SHA-256
-            'sasl.username': sasl_username,
-            'sasl.password': sasl_password,
-            # Let the producer retry automatically a few times before failing
             'retries': 3,
             'client.id': 'python-fraud-generator'
         }
+
+        if sasl_username and sasl_password:
+            conf['security.protocol'] = 'SASL_SSL'
+            conf['sasl.mechanisms'] = 'SCRAM-SHA-256'
+            conf['sasl.username'] = sasl_username
+            conf['sasl.password'] = sasl_password
+        else:
+            logger.info("No SASL credentials found. Connecting to Kafka in PLAINTEXT mode (Local).")
 
         logger.info("Initializing Kafka Producer...")
         try:
